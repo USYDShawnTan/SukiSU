@@ -12,7 +12,9 @@ A collection of small, independently maintained modules for Android devices, wit
 
 ## Compatibility
 
-The modules use the common Magisk / KernelSU-style module layout. They are intended for Magisk and KernelSU-family managers such as SukiSU that support standard modules. Exact compatibility must still be tested against the installed manager version and ROM.
+The modules use the KernelSU-style module ZIP layout: `module.prop` and module files are placed at the ZIP root. They are intended for compatible root-manager module installers, including KernelSU-family managers such as SukiSU. Verify compatibility with the exact manager build.
+
+**Install through the SukiSU manager's Modules page. Do not flash this ZIP from TWRP or another custom Recovery.** This is a manager-installable module archive, not a Recovery flashable package.
 
 ## Build
 
@@ -23,7 +25,7 @@ git tag hyperos-game-speed-v1.0.0
 git push origin hyperos-game-speed-v1.0.0
 ```
 
-The generated ZIP and SHA-256 checksum are attached to the GitHub Release.
+The generated ZIP and SHA-256 checksum are attached to the GitHub Release. The archive contains `module.prop`, `system.prop`, and `service.sh` at its root.
 
 ## Safety
 
