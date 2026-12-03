@@ -20,8 +20,14 @@ if [ ! -f /data/data/com.xiaomi.joyose/databases/SmartP.db ]; then
   exit 0
 fi
 
-while [ -d "$MODDIR" ] && [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ]; do
-  "$BIN" joyose apply >/dev/null 2>&1
+while [ -d "$MODDIR" ]; do
+  # thermalctl checks the manager's disable/remove marker and restores the
+  # original Joyose row instead of applying the tweak when either marker exists.
+  "$BIN" joyose apply >> "$DATA/module.log" 2>&1
+  if [ -f "$MODDIR/disable" ] || [ -f "$MODDIR/remove" ]; then
+    log -t "$TAG" "Module disabled/removed; requested stock Joyose restore"
+    exit 0
+  fi
   sleep 60
 done
 
