@@ -1,0 +1,36 @@
+name: Build module ZIPs
+
+on:
+  push:
+    tags:
+      - "hyperos-game-speed-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Package HyperOS Game Speed
+        run: |
+          set -euo pipefail
+          MODULE_DIR="modules/hyperos-game-speed"
+          VERSION="${GITHUB_REF_NAME#hyperos-game-speed-}"
+          OUT="xiaotan-hyperos-game-speed-${VERSION}.zip"
+          test -f "$MODULE_DIR/module.prop"
+          cd "$MODULE_DIR"
+          zip -r "../../$OUT" . -x "README.md"
+          cd ../..
+          sha256sum "$OUT" | tee "${OUT}.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            xiaotan-hyperos-game-speed-*.zip
+            xiaotan-hyperos-game-speed-*.zip.sha256
