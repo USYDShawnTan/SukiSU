@@ -1,0 +1,6 @@
+id=xiaotan_hyperos_game_speed
+name=Xiaotan HyperOS Game Speed
+version=1.0.0
+versionCode=1
+author=Xiaotan
+description=Enables HyperOS game splash-screen speed-up properties. Tested on Xiaomi 14 Ultra / HyperOS 4.0.
