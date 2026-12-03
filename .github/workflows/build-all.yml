@@ -70,66 +70,9 @@ jobs:
           s = s.replace("/data/adb/modules/mi_thermal_m3/module.prop", "/data/adb/modules/xiaotan_gaming_thermal/module.prop")
           p.write_text(s)
 
-          # Restrict upstream Joyose FPS transformation to Honor of Kings only.
-          p = Path("upstream/thermalctl/src/joyose.rs")
-          s = p.read_text()
-          old = """pub fn tune(params: &str, cfg: &JoyoseConfig) -> Result<String> {
-              let mut root: Value = serde_json::from_str(params).context("booster_config 不是有效的 JSON")?;
-              let Some(gb) = root.get_mut("game_booster") else { bail!("booster_config 缺少 game_booster") };
-              let ctx = Ctx { cfg, full: full_caps(gb) };
-              walk_object(gb, &ctx, false);
-              Ok(root.to_string())
-          }"""
-          new = """pub fn tune(params: &str, cfg: &JoyoseConfig) -> Result<String> {
-              const TARGET_PKG: &str = "com.tencent.tmgp.sgame";
-              let mut root: Value = serde_json::from_str(params).context("booster_config 不是有效的 JSON")?;
-              let Some(gb) = root.get_mut("game_booster") else { bail!("booster_config 缺少 game_booster") };
-              let ctx = Ctx { cfg, full: full_caps(gb) };
-              let mut matched = false;
-              if let Some(entries) = gb.get_mut("cgame_df").and_then(Value::as_array_mut) {
-                  for entry in entries {
-                      if let Some(text) = entry.as_str() {
-                          if text.starts_with(&format!("{TARGET_PKG}@")) {
-                              *entry = Value::String(map_cgame(text, &ctx));
-                              matched = true;
-                          }
-                      }
-                  }
-              }
-              if let Some(entries) = gb.pointer_mut("/booster_config/ovrride_config").and_then(Value::as_array_mut) {
-                  for entry in entries {
-                      if entry.get("game_name").and_then(Value::as_str) == Some("SGAME") {
-                          walk_object(entry, &ctx, false);
-                          matched = true;
-                      }
-                  }
-              }
-              if !matched {
-                  bail!("未找到王者荣耀 SGAME Joyose 配置；为避免误改其他游戏，已中止");
-              }
-              Ok(root.to_string())
-          }"""
-          if old not in s:
-              raise SystemExit("Upstream Joyose tune() changed; refusing to build without reviewing the patch.")
-          p.write_text(s.replace(old, new))
-
-          # The upstream unit tests expect global FPS tables to be transformed.
-          # This derivative intentionally leaves those global tables unchanged.
-          p = Path("upstream/thermalctl/src/joyose.rs")
-          s = p.read_text()
-          s = s.replace(
-              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,47:90,49:60");',
-              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,43:90,45:60");'
-          )
-          s = s.replace(
-              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps_M"], "10:0,42:90,46.8:60");',
-              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps_M"], "10:0,38:90,42.8:60");'
-          )
-          s = s.replace(
-              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,43:0,45:0");',
-              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,43:90,45:60");'
-          )
-          p.write_text(s)
+          # Use upstream Joyose transformation without per-game scoping:
+          # global FPS temperature tables and per-game FPS policies are all handled.
+          # The module config keeps cpuMode=stock, so CPU caps remain unchanged.
           PY
 
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
