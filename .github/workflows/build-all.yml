@@ -38,6 +38,7 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
           DIR="modules/hyperos-game-speed"
+          sed -i "s/^version=.*/version=$VERSION/" "$DIR/module.prop"
           OUT="xiaotan-hyperos-game-speed-$VERSION.zip"
           test -f "$DIR/module.prop"
           test -f "$DIR/system.prop"
@@ -132,6 +133,7 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
           DIR="modules/xiaotan-gaming-thermal"
+          sed -i "s/^version=.*/version=$VERSION/" "$DIR/module.prop"
           OUT="xiaotan-gaming-thermal-$VERSION.zip"
           test -x "$DIR/bin/thermalctl"
           (cd "$DIR" && zip -q -r "../../$OUT" module.prop config.json customize.sh service.sh uninstall.sh action.sh README.md LICENSE UPSTREAM.md bin/thermalctl)
