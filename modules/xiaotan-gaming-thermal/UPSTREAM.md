@@ -16,4 +16,4 @@ The module intentionally calls only `thermalctl joyose apply/status/restore`. It
 
 See the upstream repository for the complete corresponding source and license.
 
-Additional build-time source patch: `thermalctl/src/joyose.rs::tune()` is narrowed to transform only the `com.tencent.tmgp.sgame` entry in `cgame_df` and the `SGAME` object in `booster_config.ovrride_config`. It leaves global `dynamic_fps_global` and all other game overrides unchanged. The build fails if the expected upstream function body changes, rather than silently building an unscoped variant.
+Build-time source patch: only runtime data/module path constants in `thermalctl/src/paths.rs` are changed. The upstream Joyose transformation is otherwise kept intact, so global and per-game FPS temperature tables are processed. The module's Joyose configuration sets `cpuMode` to `stock`, preserving Joyose CPU caps.
