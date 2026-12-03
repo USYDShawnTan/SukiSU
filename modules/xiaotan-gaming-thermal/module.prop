@@ -1,0 +1,6 @@
+id=xiaotan_gaming_thermal
+name=Xiaotan Gaming Thermal (Joyose FPS only)
+version=1.0.0
+versionCode=1
+author=Xiaotan
+description=Disables Joyose temperature-based game FPS throttling only. Keeps mi_thermald CPU/GPU/battery protections and Joyose CPU caps unchanged. Xiaomi 14 Ultra / HyperOS 4.0 target.
