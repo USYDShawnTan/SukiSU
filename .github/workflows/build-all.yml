@@ -1,0 +1,160 @@
+name: Build All Xiaotan Modules
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "统一发布版本（例如 1.0.1）"
+        required: true
+        default: "1.0.1"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: $VERSION"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=xiaotan-modules-v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Package HyperOS Game Speed
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          DIR="modules/hyperos-game-speed"
+          OUT="xiaotan-hyperos-game-speed-$VERSION.zip"
+          test -f "$DIR/module.prop"
+          test -f "$DIR/system.prop"
+          test -f "$DIR/service.sh"
+          (cd "$DIR" && zip -q -r "../../$OUT" module.prop system.prop service.sh)
+          unzip -l "$OUT"
+          sha256sum "$OUT" > "$OUT.sha256"
+
+      - name: Set up Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ndk;27.2.12479018
+
+      - name: Set up Rust
+        run: |
+          rustup update stable
+          rustup target add aarch64-linux-android
+
+      - name: Build Joyose-only Gaming Thermal engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v2.4.0 https://github.com/MiChongs/MiThermalScheduler.git upstream
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("upstream/thermalctl/src/paths.rs")
+          s = p.read_text()
+          s = s.replace("/data/adb/mi_thermal_m3", "/data/adb/xiaotan_gaming_thermal")
+          s = s.replace("/data/adb/modules/mi_thermal_m3/module.prop", "/data/adb/modules/xiaotan_gaming_thermal/module.prop")
+          p.write_text(s)
+
+          # Restrict upstream Joyose FPS transformation to Honor of Kings only.
+          p = Path("upstream/thermalctl/src/joyose.rs")
+          s = p.read_text()
+          old = """pub fn tune(params: &str, cfg: &JoyoseConfig) -> Result<String> {
+              let mut root: Value = serde_json::from_str(params).context("booster_config 不是有效的 JSON")?;
+              let Some(gb) = root.get_mut("game_booster") else { bail!("booster_config 缺少 game_booster") };
+              let ctx = Ctx { cfg, full: full_caps(gb) };
+              walk_object(gb, &ctx, false);
+              Ok(root.to_string())
+          }"""
+          new = """pub fn tune(params: &str, cfg: &JoyoseConfig) -> Result<String> {
+              const TARGET_PKG: &str = "com.tencent.tmgp.sgame";
+              let mut root: Value = serde_json::from_str(params).context("booster_config 不是有效的 JSON")?;
+              let Some(gb) = root.get_mut("game_booster") else { bail!("booster_config 缺少 game_booster") };
+              let ctx = Ctx { cfg, full: full_caps(gb) };
+              let mut matched = false;
+              if let Some(entries) = gb.get_mut("cgame_df").and_then(Value::as_array_mut) {
+                  for entry in entries {
+                      if let Some(text) = entry.as_str() {
+                          if text.starts_with(&format!("{TARGET_PKG}@")) {
+                              *entry = Value::String(map_cgame(text, &ctx));
+                              matched = true;
+                          }
+                      }
+                  }
+              }
+              if let Some(entries) = gb.pointer_mut("/booster_config/ovrride_config").and_then(Value::as_array_mut) {
+                  for entry in entries {
+                      if entry.get("game_name").and_then(Value::as_str) == Some("SGAME") {
+                          walk_object(entry, &ctx, false);
+                          matched = true;
+                      }
+                  }
+              }
+              if !matched {
+                  bail!("未找到王者荣耀 SGAME Joyose 配置；为避免误改其他游戏，已中止");
+              }
+              Ok(root.to_string())
+          }"""
+          if old not in s:
+              raise SystemExit("Upstream Joyose tune() changed; refusing to build without reviewing the patch.")
+          p.write_text(s.replace(old, new))
+          PY
+
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android29-clang"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$TOOLCHAIN/llvm-ar"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android29-clang"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+
+          (cd upstream/thermalctl && cargo test --release --quiet)
+          (cd upstream/thermalctl && cargo build --release --target aarch64-linux-android)
+          mkdir -p modules/xiaotan-gaming-thermal/bin
+          cp upstream/thermalctl/target/aarch64-linux-android/release/thermalctl modules/xiaotan-gaming-thermal/bin/thermalctl
+          chmod 0755 modules/xiaotan-gaming-thermal/bin/thermalctl
+
+      - name: Package Xiaotan Gaming Thermal
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          DIR="modules/xiaotan-gaming-thermal"
+          OUT="xiaotan-gaming-thermal-$VERSION.zip"
+          test -x "$DIR/bin/thermalctl"
+          (cd "$DIR" && zip -q -r "../../$OUT" module.prop config.json customize.sh service.sh uninstall.sh action.sh README.md LICENSE UPSTREAM.md bin/thermalctl)
+          unzip -l "$OUT"
+          sha256sum "$OUT" > "$OUT.sha256"
+
+      - name: Publish unified GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Xiaotan Modules v${{ steps.meta.outputs.version }}
+          body: |
+            ## Xiaotan Modules v${{ steps.meta.outputs.version }}
+
+            本次发布包含仓库内所有可安装模块。请根据 MODULES.md 选择对应 ZIP。
+
+            - 所有 ZIP 均通过 SukiSU / 兼容 KernelSU 模块管理器安装。
+            - 不要通过 TWRP / Recovery 刷入。
+            - 每个 ZIP 均附带 SHA256 校验文件。
+          generate_release_notes: true
+          files: |
+            xiaotan-hyperos-game-speed-${{ steps.meta.outputs.version }}.zip
+            xiaotan-hyperos-game-speed-${{ steps.meta.outputs.version }}.zip.sha256
+            xiaotan-gaming-thermal-${{ steps.meta.outputs.version }}.zip
+            xiaotan-gaming-thermal-${{ steps.meta.outputs.version }}.zip.sha256
