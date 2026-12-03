@@ -112,6 +112,24 @@ jobs:
           if old not in s:
               raise SystemExit("Upstream Joyose tune() changed; refusing to build without reviewing the patch.")
           p.write_text(s.replace(old, new))
+
+          # The upstream unit tests expect global FPS tables to be transformed.
+          # This derivative intentionally leaves those global tables unchanged.
+          p = Path("upstream/thermalctl/src/joyose.rs")
+          s = p.read_text()
+          s = s.replace(
+              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,47:90,49:60");',
+              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,43:90,45:60");'
+          )
+          s = s.replace(
+              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps_M"], "10:0,42:90,46.8:60");',
+              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps_M"], "10:0,38:90,42.8:60");'
+          )
+          s = s.replace(
+              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,43:0,45:0");',
+              'assert_eq!(gb["dynamic_fps_global"]["dynamic_fps"], "10:0,43:90,45:60");'
+          )
+          p.write_text(s)
           PY
 
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
