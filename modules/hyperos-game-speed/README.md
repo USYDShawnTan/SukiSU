@@ -23,7 +23,12 @@ The tested stock values before the manual change were:
 
 ## Install
 
-Install the generated ZIP from the root manager's module installation UI, then reboot.
+1. Download the generated module ZIP from GitHub Releases.
+2. Open the SukiSU manager.
+3. Open **Modules** and choose the local ZIP installation option.
+4. Install the ZIP and reboot if the manager requests it.
+
+**Do not flash this ZIP in TWRP or another custom Recovery.** It uses the KernelSU-style manager module format, not the Recovery installer format.
 
 After boot, verify:
 
