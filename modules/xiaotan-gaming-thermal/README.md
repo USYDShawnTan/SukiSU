@@ -12,20 +12,24 @@ A minimal manager-installable module for Xiaomi / HyperOS devices. It uses the J
 
 ## What it changes
 
-- Joyose `booster_config` FPS temperature tables.
+- Joyose global FPS temperature tables (`dynamic_fps_global`).
+- Per-game FPS temperature tables, including Honor of Kings (`SGAME`).
 - Joyose `PID_*` temperature-based FPS control entries.
-- Uses the upstream `fpsMode = off` transformation.
+- Uses the upstream `fpsMode = off` transformation across Joyose game FPS policies.
 - Backs up the original `booster_config` row and restores it when the module is removed.
+
+**Scope:** this is now a global Joyose FPS policy change. Other games using Joyose's global/per-game FPS thermal policy may also be affected.
 
 ## What it deliberately does NOT change
 
 - `mi_thermald` thermal configuration.
+- Joyose CPU frequency caps (`cpuMode = stock`).
 - CPU / GPU / NPU frequency caps.
 - Battery, charging, BCL, sensor or SoC thermal protection.
 - Display thermal refresh-rate policy.
 - Joyose game CPU frequency caps (`cpuMode = stock`).
 
-This build scopes the Joyose FPS transformation to the Honor of Kings package (`com.tencent.tmgp.sgame`) and its `SGAME` override. Global FPS tables and other games' per-app overrides are left unchanged. It only removes Joyose's temperature-triggered FPS reduction for that game. It does not make the device capable of sustaining 120 FPS when the SoC is thermally saturated. Hardware thermal protection remains active.
+This build applies the upstream Joyose FPS transformation to global FPS temperature tables and per-game FPS policies. Other games using those Joyose policies may also be affected. CPU frequency caps remain at their official values. It does not make the device capable of sustaining 120 FPS when the SoC is thermally saturated. Hardware thermal protection remains active.
 
 ## Install
 
