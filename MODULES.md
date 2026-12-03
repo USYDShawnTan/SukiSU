@@ -7,7 +7,7 @@
 | ZIP 文件 | 模块 | 作用 | 主要修改范围 | 适用范围 |
 |---|---|---|---|---|
 | `xiaotan-hyperos-game-speed-VERSION.zip` | HyperOS Game Speed | 开启 HyperOS 游戏启动三倍速 / TIMI 启动加速 | 设置 `debug.game.video.support` 与 `debug.game.video.speed` 为 true | 已在 Xiaomi 14 Ultra / HyperOS 4.0 手动验证；其他设备需自行验证 |
-| `xiaotan-gaming-thermal-VERSION.zip` | Xiaotan Gaming Thermal | 关闭王者荣耀 Joyose 温度触发的游戏限帧策略 | 仅修改 Joyose 的王者荣耀 SGAME FPS 温控配置 | 目标 Xiaomi 14 Ultra（aurora）/ HyperOS 4.0；实验性 |
+| `xiaotan-gaming-thermal-VERSION.zip` | Xiaotan Gaming Thermal | 关闭王者荣耀 Joyose 温度触发的游戏限帧策略 | 修改 Joyose 全局及各游戏 FPS 温控配置 | 目标 Xiaomi 14 Ultra（aurora）/ HyperOS 4.0；实验性 |
 
 ## 详细说明
 
@@ -45,14 +45,13 @@ getprop debug.game.video.speed
 
 **解决什么问题**
 
-针对王者荣耀，关闭 Joyose 根据温度逐级降低游戏目标帧率的策略，减少 120 → 90 → 60 FPS 的温控限帧。
+针对王者荣耀，关闭 Joyose 全局及各游戏配置中的温度触发限帧策略，减少 120 → 90 → 60 FPS 的温控限帧。其他游戏也可能受到影响。
 
 **修改内容**
 
 - 复用 MiThermalScheduler v2.4.0 的 Joyose 配置读取、备份、变换、注入和恢复实现。
-- 构建时将变换范围收窄到王者荣耀包名 `com.tencent.tmgp.sgame` 与 `SGAME` override。
-- 不修改其他游戏的单独配置，也不修改全局 FPS 表。
-- 游戏 CPU 上限保持官方策略。
+- 使用上游完整 Joyose FPS 转换逻辑，修改全局 FPS 温度表及各游戏的温控限帧策略。
+- 游戏 CPU 上限保持官方策略（`cpuMode=stock`）。
 
 **明确不修改**
 
