@@ -57,13 +57,15 @@ Compare sustained FPS and temperatures with the module disabled.
 
 ## Restore / uninstall
 
-Disable or uninstall the module through SukiSU. The uninstall script calls `thermalctl joyose restore`, which restores the backed-up official Joyose `booster_config` row and restarts Joyose.
+Uninstall the module through SukiSU. The uninstall script calls `thermalctl joyose restore`, which restores the backed-up official Joyose `booster_config` row and restarts Joyose. **Before merely disabling the module across a reboot, run the manual restore command first**: a disabled module's `service.sh` will not run on the next boot, so its already-injected Joyose row would otherwise remain in the database.
 
 If the module is disabled rather than uninstalled, re-enable it to resume the policy. For a manual restore while the module is enabled:
 
 ```sh
 su -c /data/adb/modules/xiaotan_gaming_thermal/bin/thermalctl joyose restore
 ```
+
+Do not run this module at the same time as the full MiThermalScheduler module: both manage the same Joyose `booster_config` row and can overwrite each other's changes.
 
 ## Important compatibility note
 
