@@ -1,0 +1,3 @@
+# HyperOS Game Splashscreen Speed Up
+debug.game.video.support=true
+debug.game.video.speed=true
