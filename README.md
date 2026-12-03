@@ -1,38 +1,31 @@
 # Xiaotan Modules
 
-Personal Android root module laboratory.
+个人 Android Root 模块实验室，主要研究 Xiaomi / HyperOS 的小型、可独立维护模块。
 
-A collection of small, independently maintained modules for Android devices, with a focus on Xiaomi / HyperOS experiments.
+## 模块列表
 
-## Modules
-
-| Module | Purpose | Status |
+| 模块 | 功能 | 状态 |
 |---|---|---|
-| [HyperOS Game Speed](modules/hyperos-game-speed/) | Enables HyperOS game splash-screen speed-up properties | Manually tested on Xiaomi 14 Ultra / HyperOS 4.0 |
-| [Xiaotan Gaming Thermal](modules/xiaotan-gaming-thermal/) | Disables Joyose temperature-based game FPS throttling only | Experimental; target Xiaomi 14 Ultra / HyperOS 4.0 |
+| HyperOS Game Speed | 开启 HyperOS 游戏启动加速 / TIMI 三倍速 | Xiaomi 14 Ultra / HyperOS 4.0 手动验证 |
+| Xiaotan Gaming Thermal | 仅关闭王者荣耀 Joyose 温度触发限帧 | 实验性，待目标设备验证 |
 
-## Compatibility
+**模块用途、修改范围、安装验证、恢复方法与兼容性说明统一见 [MODULES.md](MODULES.md)。**
 
-The modules use a KernelSU-style module ZIP layout and are intended for compatible root-manager module installers, including SukiSU. Verify compatibility with the exact manager build.
+## 一键构建全部模块
 
-**Install through the SukiSU manager's Modules page. Do not flash these ZIPs from TWRP or another custom Recovery.**
+只需使用一个 GitHub Actions 工作流：
 
-## Build
+[Build All Xiaotan Modules](https://github.com/USYDShawnTan/SukiSU/actions/workflows/build-all.yml)
 
-Each module has a dedicated GitHub Actions workflow. Push a matching version tag or manually run the workflow:
+选择 main 分支并输入一个统一版本号，例如 `1.0.1`。工作流会一次构建所有模块 ZIP、生成 SHA256，并发布到同一个 GitHub Release。
 
-- Game Speed: `hyperos-game-speed-v1.0.0`
-- Gaming Thermal: `xiaotan-gaming-thermal-v1.0.0`
+## 安装方式
 
-The generated manager-installable ZIP and SHA-256 checksum are attached to the GitHub Release.
+所有 ZIP 使用 KernelSU 风格模块格式，通过 SukiSU → 模块 → 从本地安装。**不要通过 TWRP / Recovery 刷入。**
 
-## Safety
+## 安全原则
 
-- Modules are designed to be systemless and should not modify the stock system partition.
-- Keep a recovery path and preserve original configuration backups.
-- Test on the exact device / ROM / root-manager combination before daily use.
-- Gaming Thermal only modifies Joyose's game FPS temperature policy; it does not remove hardware thermal protection.
-
-## Licensing
-
-See each module directory for its license and upstream provenance. The Gaming Thermal module includes GPL-3.0-derived upstream components.
+- 保留原始配置和可恢复路径。
+- 不将关闭游戏限帧等同于关闭硬件过热保护。
+- 每个模块必须在目标设备、ROM 和 Root 管理器组合上实测。
+- Gaming Thermal 基于 GPL-3.0 上游代码，详见模块目录。
