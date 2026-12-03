@@ -44,6 +44,52 @@ jobs:
           s = s.replace("/data/adb/mi_thermal_m3", "/data/adb/xiaotan_gaming_thermal")
           s = s.replace("/data/adb/modules/mi_thermal_m3/module.prop", "/data/adb/modules/xiaotan_gaming_thermal/module.prop")
           p.write_text(s)
+
+          # Narrow the upstream Joyose FPS transformation to Honor of Kings only.
+          p = Path("upstream/thermalctl/src/joyose.rs")
+          s = p.read_text()
+          old = """pub fn tune(params: &str, cfg: &JoyoseConfig) -> Result<String> {
+              let mut root: Value = serde_json::from_str(params).context("booster_config 不是有效的 JSON")?;
+              let Some(gb) = root.get_mut("game_booster") else { bail!("booster_config 缺少 game_booster") };
+              let ctx = Ctx { cfg, full: full_caps(gb) };
+              walk_object(gb, &ctx, false);
+              Ok(root.to_string())
+          }"""
+          new = """pub fn tune(params: &str, cfg: &JoyoseConfig) -> Result<String> {
+              const TARGET_PKG: &str = "com.tencent.tmgp.sgame";
+              let mut root: Value = serde_json::from_str(params).context("booster_config 不是有效的 JSON")?;
+              let Some(gb) = root.get_mut("game_booster") else { bail!("booster_config 缺少 game_booster") };
+              let ctx = Ctx { cfg, full: full_caps(gb) };
+              let mut matched = false;
+
+              if let Some(entries) = gb.get_mut("cgame_df").and_then(Value::as_array_mut) {
+                  for entry in entries {
+                      if let Some(text) = entry.as_str() {
+                          if text.starts_with(&format!("{TARGET_PKG}@")) {
+                              *entry = Value::String(map_cgame(text, &ctx));
+                              matched = true;
+                          }
+                      }
+                  }
+              }
+
+              if let Some(entries) = gb.pointer_mut("/booster_config/ovrride_config").and_then(Value::as_array_mut) {
+                  for entry in entries {
+                      if entry.get("game_name").and_then(Value::as_str) == Some("SGAME") {
+                          walk_object(entry, &ctx, false);
+                          matched = true;
+                      }
+                  }
+              }
+
+              if !matched {
+                  bail!("未找到王者荣耀 SGAME Joyose 配置；为避免误改其他游戏，已中止");
+              }
+              Ok(root.to_string())
+          }"""
+          if old not in s:
+              raise SystemExit("Could not locate the expected upstream tune() implementation; refusing to build an unscoped patch.")
+          p.write_text(s.replace(old, new))
           PY
 
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
