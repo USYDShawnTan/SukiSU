@@ -1,0 +1,11 @@
+{
+  "version": 4,
+  "enabled": false,
+  "joyose": {
+    "enabled": true,
+    "fpsMode": "off",
+    "fpsOffset": 0.0,
+    "cpuMode": "stock",
+    "cpuFloor": []
+  }
+}
